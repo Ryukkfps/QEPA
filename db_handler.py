@@ -111,31 +111,36 @@ def save_questions(questions: list[dict]) -> int:
     if not questions:
         return 0
 
-    ensure_table()
-    conn = get_connection()
-    cursor = conn.cursor()
+    try:
+        ensure_table()
+        conn = get_connection()
+        cursor = conn.cursor()
 
-    sql = """
-        INSERT INTO questions (question_number, question, option_a, option_b, option_c, option_d)
-        VALUES (%s, %s, %s, %s, %s, %s)
-    """
-    rows = [
-        (
-            q.get("question_number", ""),
-            q.get("question", ""),
-            q.get("option_a", ""),
-            q.get("option_b", ""),
-            q.get("option_c", ""),
-            q.get("option_d", ""),
-        )
-        for q in questions
-    ]
-    cursor.executemany(sql, rows)
-    conn.commit()
-    inserted = cursor.rowcount
-    cursor.close()
-    conn.close()
-    return inserted
+        sql = """
+            INSERT INTO questions (question_number, question, option_a, option_b, option_c, option_d)
+            VALUES (%s, %s, %s, %s, %s, %s)
+        """
+        rows = [
+            (
+                q.get("question_number", ""),
+                q.get("question", ""),
+                q.get("option_a", ""),
+                q.get("option_b", ""),
+                q.get("option_c", ""),
+                q.get("option_d", ""),
+            )
+            for q in questions
+        ]
+        cursor.executemany(sql, rows)
+        conn.commit()
+        inserted = cursor.rowcount
+        cursor.close()
+        conn.close()
+        return inserted
+    except MySQLError as e:
+        raise RuntimeError(f"Database error while saving questions: {e}")
+    except Exception as e:
+        raise RuntimeError(f"Unexpected error while saving questions: {e}")
 
 
 def fetch_all_questions() -> list[dict]:

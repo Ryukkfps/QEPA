@@ -324,6 +324,10 @@ class App(ctk.CTk):
 
     def _run_extraction(self):
         try:
+            # Validate file still exists
+            if not os.path.exists(self._selected_file):
+                raise FileNotFoundError(f"Selected file no longer exists: {self._selected_file}")
+            
             ext = os.path.splitext(self._selected_file)[1].lower()
             area_val = self._area_var.get().split(" ")[0].lower() # "entire", "left", "right"
             eng_only = self._english_only_var.get()
@@ -414,8 +418,20 @@ class App(ctk.CTk):
                 self._log("⚠️  No questions were extracted.")
 
             self._update_progress(1.0, "Done!")
+        except FileNotFoundError as e:
+            self._log(f"❌ File Error: {e}")
+            self._update_progress(0, "Failed")
+        except ValueError as e:
+            self._log(f"❌ Invalid File: {e}")
+            self._update_progress(0, "Failed")
+        except RuntimeError as e:
+            self._log(f"❌ Processing Error: {e}")
+            self._update_progress(0, "Failed")
         except Exception as e:
-            self._log(f"❌ Error: {e}")
+            self._log(f"❌ Unexpected Error: {e}")
+            import traceback
+            self._log(f"Details: {traceback.format_exc()}")
+            self._update_progress(0, "Failed")
         finally:
             self._running = False
             self.after(0, lambda: self._extract_btn.configure(

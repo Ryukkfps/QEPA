@@ -3,7 +3,7 @@ ai_extractor.py
 Handles:
   - Smart text chunking (mirrors getSmartChunks from parseQuestions.js)
   - Mistral AI calls to extract MCQs from each chunk  ← now PARALLEL
-  - Fuzzy deduplication using difflib
+  - Advanced duplicate detection using multiple similarity algorithms
   - Duplicate/similar question detection (text-match & AI mode)
 """
 
@@ -16,6 +16,7 @@ import threading
 import requests
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from dotenv import load_dotenv
+from duplicate_detector import remove_duplicates, find_duplicates
 
 load_dotenv(dotenv_path=os.path.join(os.path.dirname(__file__), ".env"))
 
@@ -256,7 +257,17 @@ def extract_questions_from_text(
             else:
                 print(f"[AI] Overlap duplicate skipped: {q.get('question','')[:60]}")
 
-    return all_questions
+    # Advanced duplicate detection and removal
+    print(f"\n[Advanced Duplicate Detection] Starting with {len(all_questions)} questions...")
+    dedup_result = remove_duplicates(all_questions, threshold=0.75)
+    
+    print(f"\n[Deduplication Summary]")
+    print(f"  Original questions: {dedup_result['stats']['original']}")
+    print(f"  Unique questions: {dedup_result['stats']['unique']}")
+    print(f"  Duplicates removed: {dedup_result['stats']['removed']}")
+    print(f"  Removal rate: {dedup_result['stats']['removal_rate']}")
+    
+    return dedup_result['unique']
 
 
 # --------------------------------------------------------------------------- #
